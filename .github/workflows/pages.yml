@@ -61,8 +61,9 @@ jobs:
           sed -i 's|learnforeverything.com|learnforeverything.cn|g' _site/robots.txt
           sed -i -e '/<loc>https:\/\/learnforeverything.com\/<\/loc>/d' -e 's|learnforeverything.com/plant-sweat/|learnforeverything.cn/wanwuzhi/|g' _site/sitemap.xml
           echo "$revision" > _site/observatory/revision.txt
-          # Keep the existing root URLs of all curriculum data and images.
-          cp -R assets data content qr *.jpg *.png _site/
+          # Keep all V4 data, chapter images, QR codes and legacy lesson URLs.
+          # Earlier design mockups at the repository root are not used by V4.
+          cp -R assets data content qr *.jpg _site/
           mkdir _site/wanwuzhi
           sed 's|"\./assets/|"../assets/|g' index.html > _site/wanwuzhi/index.html
           grep -qF '../assets/app.js' _site/wanwuzhi/index.html
