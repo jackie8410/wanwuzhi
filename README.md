@@ -31,9 +31,11 @@ V4 内容由 AI 辅助原创编写，已有结构性自动校验与代表性人�
 
 1. 修改课程 JSON 或界面；运行 `npm run build` 和 `npm test`。如修改1–30的自测题，请同步维护 `scripts/refine-quiz-explanations.mjs` 中的题目和正确答案核对，构建会自动应用逐题解析。发布时同步更新前端版本查询参数。
 2. 本地预览，检查桌面、手机、测验、笔记、导入导出和二维码。
-3. 审查变更后推送到当前 Pages 使用的 `main` 分支；GitHub 自动构建发布。
+3. 审查变更后推送到 `main` 分支。`.github/workflows/pages.yml` 运行构建和测试，通过后发布到 [世间万物](https://learnforeverything.cn/wanwuzhi/)。静态资源和课程数据仍沿用根目录路径。
 4. 确认对应提交的 Pages 工作流成功，再核对线上版本与代表性课程。
 
-维护时保留 `CNAME` 和 `qr/store-qr.png`。不需要更改 Pages 设置。学习记录完全在当前浏览器，跨设备使用学习台的 JSON 导出/导入。导入只增加本机不存在的记录。
+Pages 发布源使用 GitHub Actions，自定义域名保持为 `learnforeverything.cn`。维护时保留 `CNAME` 和 `qr/store-qr.png`。原域名下的学习记录仍保存在当前浏览器，跨设备可使用学习台的 JSON 导出/导入。导入只增加本机不存在的记录。
+
+[统一主页](https://learnforeverything.cn/) 使用 [jackie8410/learnforeverything](https://github.com/jackie8410/learnforeverything) 的 `main` 分支中 `site/` 下的静态文件。每日定时任务只在主页提交发生变化时重新发布。如需立即同步或定时任务暂停，可在 Actions 中手动运行 **Deploy Wanwuzhi to GitHub Pages**，再[核对主页提交号](https://learnforeverything.cn/observatory/revision.txt)。
 
 详见 [V4交付与验收](docs/V4-交付与验收.md)。`docs/` 中的 2026-05 文档记录旧版规划，V4 的实现、命令与限制以此 README 和 V4 文档为准。

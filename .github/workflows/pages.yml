@@ -1,0 +1,91 @@
+name: Deploy Wanwuzhi to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 19 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.portal.outputs.publish }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build and verify the curriculum
+        run: |
+          npm run build
+          npm test
+      - name: Check out published portal files
+        uses: actions/checkout@v6
+        with:
+          repository: jackie8410/learnforeverything
+          ref: main
+          path: portal
+          persist-credentials: false
+          sparse-checkout: site
+      - name: Compare the portal revision on daily runs
+        id: portal
+        run: |
+          revision=$(git -C portal rev-parse HEAD)
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            live=$(curl -fsS --retry 3 --max-time 20 "https://learnforeverything.cn/observatory/revision.txt?run=$GITHUB_RUN_ID")
+            if [[ "$live" == "$revision" ]]; then
+              echo "Portal is up to date"
+              exit 0
+            fi
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          test -s portal/site/index.html
+          test -d portal/site/observatory
+          test -z "$(find portal/site -type l -print -quit)"
+          mkdir _site
+          cp -R portal/site/{index.html,observatory,robots.txt,sitemap.xml} _site/
+          sed -i 's|learnforeverything.com|learnforeverything.cn|g' _site/robots.txt
+          sed -i -e '/<loc>https:\/\/learnforeverything.com\/<\/loc>/d' -e 's|learnforeverything.com/plant-sweat/|learnforeverything.cn/wanwuzhi/|g' _site/sitemap.xml
+          echo "$revision" > _site/observatory/revision.txt
+          # Keep the existing root URLs of all curriculum data and images.
+          cp -R assets data content qr *.jpg *.png _site/
+          mkdir _site/wanwuzhi
+          sed 's|"\./assets/|"../assets/|g' index.html > _site/wanwuzhi/index.html
+          grep -qF '../assets/app.js' _site/wanwuzhi/index.html
+      - name: Configure Pages
+        if: steps.portal.outputs.publish == 'true'
+        uses: actions/configure-pages@v5
+      - name: Upload website
+        if: steps.portal.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
